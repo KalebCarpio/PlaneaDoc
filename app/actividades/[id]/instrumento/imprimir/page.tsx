@@ -1,0 +1,11 @@
+import { notFound, redirect } from "next/navigation";
+import { getActivity, getApplication, getChecklist } from "@/lib/db";
+import { PrintButton } from "./print-button";
+
+export const dynamic = "force-dynamic";
+export default async function PrintPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ application?: string }> }) {
+  const { id } = await params; const query = await searchParams; const activity = getActivity(Number(id)); if (!activity) notFound(); const checklist = getChecklist(activity.id); if (!checklist || checklist.status !== "Aprobado") redirect(`/actividades/${activity.id}/instrumento`);
+  const application = query.application ? getApplication(Number(query.application)) : null;
+  if (query.application && (!application || application.checklistId !== checklist.id)) notFound();
+  return <div className="print-page"><PrintButton /><header className="print-header"><div className="print-logo"><span>✓</span><strong>PlaneaDoc</strong></div><div><h1>Lista de cotejo</h1><p>{activity.schoolName ?? "Nombre de la escuela: ______________________________"}</p></div></header><div className="print-meta"><p><strong>Actividad:</strong> {activity.title}</p><p><strong>Grado y grupo:</strong> {activity.grade}.º {activity.groupName ?? "_____"}</p><p><strong>Docente:</strong> {activity.teacherName ?? "______________________________"}</p><p><strong>{application?.subjectType ?? "Alumno o equipo"}:</strong> {application?.subjectName ?? "________________________________________"}</p><p><strong>Fecha de aplicación:</strong> {application?.applicationDate ?? "________________"}</p></div><div className="print-context"><p><strong>Objetivo:</strong> {activity.objective}</p><p><strong>Evidencia:</strong> {activity.evidenceDescription}</p></div><table className="print-table"><thead><tr><th>Indicador</th><th>Sí</th><th>No</th></tr></thead><tbody>{checklist.indicators.map((indicator, index) => <tr key={index}><td>{indicator}</td><td>{application?.responses[index] === true ? "✓" : ""}</td><td>{application?.responses[index] === false ? "✓" : ""}</td></tr>)}</tbody></table><section className="print-observations"><strong>Observaciones</strong><p>{application?.observations ?? ""}</p></section></div>;
+}

@@ -1,0 +1,11 @@
+import { chromium } from "playwright-core";
+const browser = await chromium.launch({ headless: true, executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" });
+const page = await browser.newPage();
+await page.goto(process.env.PLANEADOC_URL || "http://localhost:3001");
+await page.getByRole("link", { name: /El ciclo del agua/ }).first().click();
+await page.getByText("Aprobado", { exact: true }).first().waitFor();
+await page.getByRole("link", { name: "Abrir lista de cotejo" }).click();
+const first = await page.locator("tbody textarea").first().inputValue();
+if (first !== "Explica con claridad las fases del ciclo del agua usando la maqueta") throw new Error(`Edición no persistida: ${first}`);
+console.log(JSON.stringify({ restartPersistence: "ok", status: "Aprobado", firstIndicator: first }));
+await browser.close();

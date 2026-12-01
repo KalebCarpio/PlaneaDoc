@@ -1,0 +1,11 @@
+import { chromium } from "playwright-core";
+const browser = await chromium.launch({ headless: true, executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" });
+const page = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+const activityId = process.argv[2] || "11";
+await page.goto(`http://localhost:3001/actividades/${activityId}/instrumento/aplicar`);
+await page.getByLabel(/Nombre del alumno o equipo/).fill("Alumno de prueba visual"); await page.getByLabel(/Fecha de aplicación/).fill("2026-12-09");
+const cards = page.locator(".response-card"); for (let i = 0; i < await cards.count(); i++) await cards.nth(i).getByText(i % 2 ? "No" : "Sí", { exact: true }).click();
+await page.getByLabel(/Observaciones/).fill("Aplicación verificada desde la interfaz móvil."); await page.getByRole("button", { name: "Guardar aplicación" }).click(); await page.waitForURL(/\/aplicaciones\/\d+$/);
+const filled = page.waitForEvent("download"); await page.getByRole("link", { name: "Descargar PDF" }).click(); const download = await filled; await download.saveAs("/tmp/planeadoc-redesign-aplicacion.pdf");
+const print = await page.getByRole("link", { name: "Imprimir" }).getAttribute("href");
+console.log(JSON.stringify({ application: page.url(), filledPdf: download.suggestedFilename(), printRoute: print })); await browser.close();
